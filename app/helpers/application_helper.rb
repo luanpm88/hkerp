@@ -173,7 +173,7 @@ module ApplicationHelper
         actions += '<li>'+ActionController::Base.helpers.link_to("Edit", edit_order_path(id: item.id, tab_page: 1), psrc: (item.is_purchase ? purchase_orders_orders_path(tab_page:1) : orders_url(tab_page: 1)), title: "Edit Order [#{item.quotation_code}]", class: "tab_page")+'</li>'
       end
       if can? :destroy, item
-        actions += '<li>'+ActionController::Base.helpers.link_to("Delete", item, method: :delete, data: { confirm: 'Are you sure?' })+'</li>'
+        actions += '<li>'+ActionController::Base.helpers.link_to("Delete", delete_confirm_orders_path(id: item.id), class: "js-order-delete", title: "Delete Order [#{item.quotation_code}]")+'</li>'
       end
       if can? :read, item
         actions += '<li>'+ActionController::Base.helpers.link_to('PDF', download_pdf_orders_path(:id => item.id), :target => "_blank")+'</li>'

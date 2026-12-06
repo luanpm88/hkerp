@@ -1,0 +1,73 @@
+<%
+  c = @impact.counts
+  vnd = lambda { |n| number_with_delimiter((n || 0).to_f.round, delimiter: ".") }
+  tiles = [
+    [:revisions,        "Phiên bản đơn",     "mọi bản sửa của đơn"],
+    [:order_details,    "Dòng hàng",         "sản phẩm, giá, số lượng"],
+    [:deliveries,       "Phiếu giao hàng",   "kèm số serial đã giao"],
+    [:delivery_details, "Dòng giao hàng",    "từng món trên phiếu giao"],
+    [:payment_records,  "Phiếu thu / chi",   c[:payment_records] > 0 ? "tổng #{vnd.call(@impact.payment_total)} đ" : "tiền đã thu, đã chi"],
+    [:status_history,   "Lịch sử trạng thái","ai duyệt, lúc nào"],
+    [:notifications,    "Thông báo",         "gửi cho nhân viên"],
+  ]
+  total_rows = tiles.sum { |key, _, _| c[key] }
+  party = @order.is_purchase ? @order.supplier : @order.customer
+  value = @order.cache_total.presence || @order.total
+%>
+<div class="hk-del" data-token="<%= @impact.confirm_token %>">
+  <div class="hk-del-head">
+    <button type="button" class="hk-del-x" data-hk-del-close aria-label="Đóng">&times;</button>
+    <div class="hk-del-sign">!</div>
+    <div class="hk-del-kicker">Xoá vĩnh viễn · không thể khôi phục</div>
+    <div class="hk-del-title">Xoá đơn <%= @impact.confirm_token %>?</div>
+    <div class="hk-del-sub">
+      Bấm xoá là <b><span class="hk-del-num" data-n="<%= total_rows %>"><%= total_rows %></span> bản ghi</b>
+      bên dưới bị xoá cùng lúc. ERP không có thùng rác hay nút hoàn tác cho đơn hàng.
+    </div>
+  </div>
+
+  <div class="hk-del-body">
+    <div class="hk-del-order">
+      <div><span>Khách hàng / NCC</span><b><%= party.try(:name) || "—" %></b></div>
+      <div><span>Ngày đơn</span><b><%= @order.order_date.try(:strftime, "%d/%m/%Y") || @order.created_at.strftime("%d/%m/%Y") %></b></div>
+      <div><span>Trạng thái</span><b><%= @order.order_status_name.presence || "—" %></b></div>
+      <div><span>Giá trị đơn</span><b><%= vnd.call(value) %> đ</b></div>
+    </div>
+
+    <div class="hk-del-label">Sẽ bị xoá</div>
+    <div class="hk-del-grid">
+      <% tiles.each do |key, label, hint| %>
+        <div class="hk-del-tile<%= ' is-zero' if c[key] == 0 %>">
+          <div class="hk-del-count hk-del-num" data-n="<%= c[key] %>"><%= c[key] %></div>
+          <div class="hk-del-name"><%= label %></div>
+          <div class="hk-del-hint"><%= hint %></div>
+        </div>
+      <% end %>
+    </div>
+
+    <% if c[:broken_elsewhere] > 0 %>
+      <div class="hk-del-alert">
+        <b><%= c[:broken_elsewhere] %> dòng trên phiếu giao của ĐƠN KHÁC</b> đang trỏ tới dòng hàng của đơn này.
+        Xoá xong, các phiếu giao đó sẽ báo lỗi khi mở.
+      </div>
+    <% end %>
+
+    <% if can?(:cancel_order, @order) && @order.order_status_name != "canceled" %>
+      <div class="hk-del-tip">
+        <b>Chỉ muốn bỏ đơn?</b> Dùng
+        <%= link_to "Cancel Order", cancel_order_orders_url(id: @order.id, tab_page: 1), class: "tab_page", title: "Cancel Order [#{@order.quotation_code}]", data: { confirm: "Huỷ đơn #{@impact.confirm_token}?" } %>
+        — đơn ngừng hiệu lực nhưng lịch sử, phiếu giao, phiếu thu/chi vẫn còn nguyên.
+      </div>
+    <% end %>
+
+    <%= form_tag order_path(@order), method: :delete, class: "hk-del-form" do %>
+      <%# Not typed by the user: it only proves the request came from this box,
+          so a bare DELETE from an old cached link lands back here. %>
+      <%= hidden_field_tag :confirm_code, @impact.confirm_token %>
+      <div class="hk-del-actions">
+        <button type="button" class="hk-del-keep" data-hk-del-close>Không xoá</button>
+        <button type="submit" class="hk-del-go">Xoá vĩnh viễn <%= total_rows %> bản ghi</button>
+      </div>
+    <% end %>
+  </div>
+</div>

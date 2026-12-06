@@ -167,9 +167,11 @@
         <% @count = @count + 1 %>
           <tr>
             <td valign="top"><%= @count %></td>
+            <%# order_detail co the la nil khi dong don hang da bi xoa. %>
+            <% od = detail.order_detail %>
             <td valign="top" style="text-align: left;">
-              <%= detail.order_detail.product_name %><br />
-              <%= detail.order_detail.product_description %>
+              <%= od ? od.product_name : '[Order line was deleted]' %><br />
+              <%= od && od.product_description %>
             </td>
             <td valign="top" style="text-align: center">
               <% if detail.serial_numbers.present? %>
@@ -181,7 +183,7 @@
                       
                       </div>
                 <% end %>
-              <% elsif detail.order_detail.order.tax.rate == 0 %>
+              <% elsif od && od.order && od.order.tax && od.order.tax.rate == 0 %>
                 -
               <% else %>
                 <% (1..detail.quantity).each do |i| %>
@@ -192,8 +194,8 @@
             </td>
             <td valign="top"><%= detail.quantity %> unit(s)</td>
             <td valign="top">
-              <% if detail.order_detail.warranty > 0 %>
-                <%= detail.order_detail.warranty %> month(s)
+              <% if od && od.warranty.to_i > 0 %>
+                <%= od.warranty %> month(s)
               <% else %>
                 -
               <% end %>

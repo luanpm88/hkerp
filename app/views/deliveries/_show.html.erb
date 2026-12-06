@@ -122,11 +122,13 @@
       <% @count = 0 %>
       <% @delivery.delivery_details.each do |detail| %>
         <% @count = @count + 1 %>
+        <%# Xem ghi chu o _export_ticket: order_detail co the la nil. %>
+        <% od = detail.order_detail %>
           <tr>
             <td valign="top"><%= @count %></td>
             <td valign="top" style="text-align: left;">
-              <%= detail.order_detail.product_name %><br />
-              <%= detail.order_detail.product_description %>
+              <%= od ? od.product_name : '[Dòng đơn hàng đã bị xoá]' %><br />
+              <%= od && od.product_description %>
             </td>
             <td valign="top" style="text-align: center">
               <% if detail.serial_numbers.present? %>
@@ -145,10 +147,10 @@
                 <br />
               <% end %>
             </td>
-            <td valign="top"><%= detail.quantity %> (<%= detail.order_detail.unit %>)</td>
+            <td valign="top"><%= detail.quantity %> (<%= od && od.unit %>)</td>
             <td valign="top">
-              <% if detail.order_detail.warranty > 0 %>
-                <%= detail.order_detail.warranty %> (tháng)
+              <% if od && od.warranty.to_i > 0 %>
+                <%= od.warranty %> (tháng)
               <% else %>
                 -
               <% end %>

@@ -118,15 +118,18 @@
       <% @count = 0 %>
       <% @delivery.delivery_details.each do |detail| %>
         <% @count = @count + 1 %>
+        <%# Dong don hang co the da bi xoa khi sua don, trong khi dong giao hang van con.
+            Truoc day goi thang .product_name tren nil lam ca trang 500. %>
+        <% od = detail.order_detail %>
           <tr>
             <td><%= @count %></td>
             <td style="text-align: left;">
-              <%= detail.order_detail.product_name %><br />
-              <%= detail.order_detail.product_description %>
+              <%= od ? od.product_name : '[Dòng đơn hàng đã bị xoá]' %><br />
+              <%= od && od.product_description %>
             </td>
-            <td><%= detail.quantity.abs %> (<%= detail.order_detail.unit %>)</td>
-            <td><%= detail.order_detail.warranty %> (tháng)</td>
-            <td style="text-align: right"><%= detail.order_detail.formated_price %></td>
+            <td><%= detail.quantity.abs %> (<%= od && od.unit %>)</td>
+            <td><%= od && od.warranty %> (tháng)</td>
+            <td style="text-align: right"><%= od && od.formated_price %></td>
             <td style="text-align: right"><%= detail.formated_total %></td>
             <td style="text-align: right"><%= detail.formated_total_vat %></td>
           </tr>

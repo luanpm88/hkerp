@@ -63,10 +63,12 @@
                                         </thead>
                                         <tbody>
                                             <% @delivery.delivery_details.each do |line| %>
+                                            <%# order_detail co the la nil khi dong don hang da bi xoa. %>
+                                            <% od = line.order_detail %>
                                             <tr class="quantity-<%= line.quantity %>">
                                                 <td>                                                
-                                                  <%= line.order_detail.product_name %><br />
-                                                  <%= line.order_detail.product_description %>
+                                                  <%= od ? od.product_name : '[Dòng đơn hàng đã bị xoá]' %><br />
+                                                  <%= od && od.product_description %>
                                                 </td>
                                                 
                                                 <td class="text-center">                                                

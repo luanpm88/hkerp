@@ -185,6 +185,8 @@ Hkerp::Application.routes.draw do
       get :order_actions
 
       get :cancel_order
+
+      get :delete_confirm
     end
   end
 

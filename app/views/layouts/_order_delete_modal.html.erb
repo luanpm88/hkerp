@@ -1,0 +1,124 @@
+<%# Warning box shown before an order is deleted (03/11/2026). The "Delete"
+    link in the order actions points at orders/delete_confirm; this script
+    loads that page into an overlay instead of following the link. If the
+    script never runs, the link still lands on the same page, full screen. %>
+<style>
+  a.js-order-delete { color: #c0392b !important; font-weight: 600; }
+  #hk-del-overlay { position: fixed; inset: 0; top: 0; right: 0; bottom: 0; left: 0; z-index: 100000;
+    background: rgba(20, 12, 12, .62); display: none; overflow-y: auto; padding: 40px 16px; }
+  #hk-del-overlay.is-open { display: block; }
+  #hk-del-overlay .hk-del-loading { color: #fff; text-align: center; margin-top: 18vh; font-size: 15px; }
+  .hk-del { max-width: 640px; margin: 0 auto; background: #fff; border-radius: 10px; overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0,0,0,.45); font-family: "Open Sans", Arial, sans-serif; color: #2b2b2b;
+    animation: hkDelIn .22s ease-out; }
+  @keyframes hkDelIn { from { transform: translateY(18px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+  .hk-del-head { position: relative; padding: 26px 28px 22px; color: #fff; text-align: center;
+    background: linear-gradient(135deg, #e53935 0%, #b71c1c 100%); }
+  .hk-del-x { position: absolute; top: 10px; right: 14px; background: none; border: 0; color: #fff;
+    font-size: 28px; line-height: 1; opacity: .8; cursor: pointer; }
+  .hk-del-x:hover { opacity: 1; }
+  .hk-del-sign { width: 58px; height: 58px; margin: 0 auto 12px; border-radius: 50%; background: #fff; color: #c62828;
+    font-size: 36px; font-weight: 800; line-height: 58px; box-shadow: 0 0 0 8px rgba(255,255,255,.18);
+    animation: hkDelPulse 1.6s ease-in-out infinite; }
+  @keyframes hkDelPulse { 50% { box-shadow: 0 0 0 14px rgba(255,255,255,.08); } }
+  /* style.css colours plain divs; the header text has to stay white on red. */
+  .hk-del-head .hk-del-kicker, .hk-del-head .hk-del-title, .hk-del-head .hk-del-sub, .hk-del-head .hk-del-sub b, .hk-del-head .hk-del-num { color: #fff !important; }
+  .hk-del-kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 11px; font-weight: 700; opacity: .9; }
+  .hk-del-title { font-size: 24px; font-weight: 700; margin: 4px 0 8px; word-break: break-word; }
+  .hk-del-sub { font-size: 14px; line-height: 1.5; opacity: .95; }
+  .hk-del-body { padding: 20px 24px 22px; }
+  .hk-del-order { display: flex; flex-wrap: wrap; border: 1px solid #eee; border-radius: 8px; margin-bottom: 18px; }
+  .hk-del-order > div { flex: 1 1 140px; padding: 9px 12px; border-right: 1px solid #eee; }
+  .hk-del-order > div:last-child { border-right: 0; }
+  .hk-del-order span { display: block; font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: .04em; }
+  .hk-del-order b { font-size: 13px; word-break: break-word; }
+  .hk-del-label { font-size: 11px; font-weight: 700; color: #c62828; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; }
+  .hk-del-grid { display: flex; flex-wrap: wrap; margin: 0 -5px; }
+  .hk-del-tile { flex: 1 1 130px; margin: 5px; padding: 12px 12px 10px; border-radius: 8px;
+    background: #fdecea; border: 1px solid #f5c6c2; }
+  .hk-del-tile.is-zero { background: #f6f6f6; border-color: #ececec; color: #aaa; }
+  .hk-del-count { font-size: 28px; font-weight: 800; line-height: 1.1; color: #c62828; }
+  .hk-del-tile.is-zero .hk-del-count { color: #c4c4c4; }
+  .hk-del-name { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .hk-del-hint { font-size: 11px; color: #8a6d6b; margin-top: 2px; }
+  .hk-del-tile.is-zero .hk-del-hint { color: #bbb; }
+  .hk-del-alert { margin-top: 14px; padding: 11px 14px; border-radius: 8px; background: #fff3e0;
+    border: 1px solid #ffcc80; color: #8a4b00; font-size: 13px; line-height: 1.5; }
+  .hk-del-tip { margin-top: 14px; padding: 11px 14px; border-radius: 8px; background: #eef5fb;
+    border: 1px solid #cfe2f3; color: #2c4a63; font-size: 13px; line-height: 1.5; }
+  .hk-del-tip a { font-weight: 700; text-decoration: underline; }
+  .hk-del-form { margin: 18px 0 0; padding-top: 16px; border-top: 1px dashed #e3e3e3; }
+  .hk-del-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; }
+  .hk-del-actions button { margin: 4px 0 0 8px; height: 40px; padding: 0 18px; border-radius: 6px;
+    font-size: 14px; font-weight: 700; cursor: pointer; }
+  .hk-del-keep { background: #fff; border: 1px solid #ccc; color: #333; }
+  .hk-del-keep:hover { background: #f4f4f4; }
+  .hk-del-go { background: #c62828; border: 1px solid #b71c1c; color: #fff; }
+  .hk-del-go:hover { background: #b71c1c; }
+  .hk-del-go[disabled] { background: #e8b4b1; border-color: #e8b4b1; cursor: wait; }
+  .hk-del-keep:focus, .hk-del-go:focus { outline: 0; box-shadow: 0 0 0 3px rgba(198, 40, 40, .25); }
+</style>
+<script>
+(function ($) {
+  if (!$ || window.hkOrderDelete) return;
+
+  function overlay() {
+    var $o = $('#hk-del-overlay');
+    if (!$o.length) {
+      $o = $('<div id="hk-del-overlay" role="dialog" aria-modal="true"></div>').appendTo('body');
+      $o.on('click', function (e) { if (e.target === this) close(); });
+    }
+    return $o;
+  }
+
+  function close() { $('#hk-del-overlay').removeClass('is-open').empty(); }
+
+  function countUp($box) {
+    $box.find('.hk-del-num').each(function () {
+      var el = this, n = parseInt($(el).attr('data-n'), 10) || 0, t0 = null;
+      if (n <= 0) return;
+      function step(ts) {
+        if (t0 === null) t0 = ts;
+        var p = Math.min(1, (ts - t0) / 700);
+        el.innerHTML = Math.round(n * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) window.requestAnimationFrame(step);
+      }
+      if (window.requestAnimationFrame) { el.innerHTML = '0'; window.requestAnimationFrame(step); }
+    });
+  }
+
+  function wire($o) {
+    var $go = $o.find('.hk-del-go');
+    $o.find('.hk-del-form').on('submit', function () {
+      $go.prop('disabled', true).text('Đang xoá…');
+    });
+    countUp($o.find('.hk-del'));
+    // Enter on an open box keeps the order, never deletes it.
+    setTimeout(function () { $o.find('.hk-del-keep').focus(); }, 50);
+  }
+
+  window.hkOrderDelete = function (url) {
+    var $o = overlay().addClass('is-open').html('<div class="hk-del-loading">Đang đếm dữ liệu sẽ bị xoá…</div>');
+    $.ajax({ url: url, type: 'GET', cache: false })
+      .done(function (html) { $o.html(html); wire($o); })
+      .fail(function () { close(); window.location.href = url; });
+  };
+
+  $(document).on('click', 'a.js-order-delete', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    window.hkOrderDelete($(this).attr('href'));
+  });
+  $(document).on('click', '[data-hk-del-close]', function (e) {
+    e.preventDefault();
+    if ($(this).closest('#hk-del-overlay').length) close(); else window.history.back();
+  });
+  $(document).on('keydown', function (e) { if (e.keyCode === 27) close(); });
+  // Full-page fallback (script loaded but the page was opened directly).
+  $(function () {
+    $('.hk-del').each(function () {
+      if (!$(this).closest('#hk-del-overlay').length) wire($(this).parent());
+    });
+  });
+})(window.jQuery);
+</script>

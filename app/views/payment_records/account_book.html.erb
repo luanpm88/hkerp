@@ -55,7 +55,7 @@
 											<option value="">All</option>
 											   <% BankAccount.all.each do |bank| %>
 											   <option <% if bank.id.to_s == params[:bank_account_id] %>selected="selected"<% end %> value="<%= bank.id %>">
-													 <%= bank.name %>
+													 <%= bank.name %><%= ' (ngưng dùng)' unless bank.active %>
 												   </option>
 											   <% end %>                                                               
 										</select>

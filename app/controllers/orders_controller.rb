@@ -1,9 +1,9 @@
 class OrdersController < ApplicationController
   include ApplicationHelper
 
-  load_and_authorize_resource :except => [:order_actions, :datatable]
+  load_and_authorize_resource :except => [:order_actions, :datatable, :delete_confirm]
 
-  before_action :set_order, only: [:order_actions, :print_order_fix1, :print_order_fix2, :print_order_fix3, :update_tip, :do_update_tip,  :order_log, :finish_order, :update_info, :do_update_info, :confirm_price, :do_update_price, :update_price, :do_change, :change, :pdf_preview, :show, :edit, :update, :destroy, :download_pdf, :print_order, :confirm_order]
+  before_action :set_order, only: [:order_actions, :print_order_fix1, :print_order_fix2, :print_order_fix3, :update_tip, :do_update_tip,  :order_log, :finish_order, :update_info, :do_update_info, :confirm_price, :do_update_price, :update_price, :do_change, :change, :pdf_preview, :show, :edit, :update, :destroy, :delete_confirm, :download_pdf, :print_order, :confirm_order]
 
   # GET /orders
   # GET /orders.json
@@ -125,12 +125,36 @@ class OrdersController < ApplicationController
       end
   end
 
+  # GET /orders/delete_confirm?id=1
+  # The warning box shown before a delete: what goes with the order.
+  # Loaded into an overlay, or as a page without JS.
+  def delete_confirm
+    authorize! :destroy, @order
+    @impact = OrderDeletionImpact.new(@order)
+    render layout: (request.xhr? ? false : "content")
+  end
+
   # DELETE /orders/1
   # DELETE /orders/1.json
+  # Needs confirm_code = the order code, which only the warning box's form
+  # sends; a bare DELETE (old cached link, script) is sent to the box instead.
+  # Every row is copied to log/deleted_orders/ before anything is deleted.
   def destroy
+    impact = OrderDeletionImpact.new(@order)
+    unless impact.confirmed?(params[:confirm_code])
+      respond_to do |format|
+        format.html { redirect_to delete_confirm_orders_path(id: @order.id, tab_page: 1), alert: "Chưa xoá đơn #{impact.confirm_token}: hãy xác nhận trong hộp cảnh báo." }
+        format.json { render json: { error: "confirm_code must equal #{impact.confirm_token}" }, status: :unprocessable_entity }
+      end
+      return
+    end
+
+    archive = impact.archive!(current_user, request.remote_ip)
+    logger.info "[order-delete] order=#{@order.id} code=#{impact.confirm_token} user=#{current_user.try(:id)} counts=#{impact.counts.inspect} archive=#{archive}"
+    list_url = @order.is_purchase ? purchase_orders_orders_url(tab_page: 1) : orders_url(tab_page: 1)
     @order.destroy
     respond_to do |format|
-      format.html { redirect_to orders_url(tab_page: 1) }
+      format.html { redirect_to list_url, notice: "Đã xoá đơn #{impact.confirm_token}." }
       format.json { head :no_content }
     end
   end

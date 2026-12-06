@@ -69,7 +69,7 @@
 															<i class=""></i>
 															<select name="payment_record[bank_account_id]" class="modern_select" style="width: 100%">
 																	<option value="">None</option>
-																	<% BankAccount.all.each do |ba| %>
+																	<% BankAccount.selectable_for(@payment_record.bank_account_id).each do |ba| %>
 																		<option value="<%= ba.id %>" <% if !@payment_record.bank_account_id.nil? && @payment_record.bank_account_id == ba.id %>selected="selected"<% end %>>
 																		<%= ba.name %>
 																		</option>
