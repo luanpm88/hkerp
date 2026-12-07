@@ -764,6 +764,8 @@ class ProductsController < ApplicationController
     product = Product.find(params[:id])
 
     product.update_column(:erp_price_updated, true)
+
+    render nothing: true
   end
 
   def erp_set_imported
@@ -771,16 +773,22 @@ class ProductsController < ApplicationController
     value = true
     value = false if params[:value].present? and params[:value] == 'false'
     product.update_column(:erp_imported, value)
+
+    render nothing: true
   end
 
   def erp_set_sold_out
     product = Product.find(params[:id])
     product.update_column(:erp_sold_out, params[:value])
+
+    render nothing: true
   end
 
   def erp_set_cache_thcn_url
     product = Product.find(params[:id])
     product.update_column(:cache_thcn_url, params[:url])
+
+    render nothing: true
   end
 
   def quick_update_price
