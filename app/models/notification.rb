@@ -5,7 +5,11 @@ class Notification < ActiveRecord::Base
   def normal
   end
   
+  # E-mail copies of in-app notifications are OFF unless ENV['HKERP_NOTIFICATION_EMAILS'] == '1'.
+  # They never went out on the old server (its SMTP never delivered); once SMTP worked on HK Server #1 (07/12/2026)
+  # staff started getting them and asked to turn them off (owner 07/12/2026). In-app notifications are unchanged.
   def self.send_email(n)
+    return unless ENV['HKERP_NOTIFICATION_EMAILS'] == '1'
     UserMailer.send_notification(n).deliver
   end
   
