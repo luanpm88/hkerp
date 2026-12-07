@@ -334,13 +334,13 @@ class PaymentRecordsController < ApplicationController
     
     @statistics = PaymentRecord.cash_book(@from_date, @to_date, params)
     
-    File.open('cash_book.yml', 'w') { |f| f.write(YAML.dump(@statistics)) }
+    File.open(Rails.root.join('tmp', 'cash_book.yml'), 'w') { |f| f.write(YAML.dump(@statistics)) }
     
     render layout: "content" if params[:tab_page].present?
   end
   
   def cash_book_xls
-    @statistics = YAML.load(File.read('cash_book.yml'))
+    @statistics = YAML.load(File.read(Rails.root.join('tmp', 'cash_book.yml')))
     workbook = RubyXL::Parser.parse('templates/account_book_template.xlsx')
     
     worksheet = workbook[0]
@@ -384,13 +384,13 @@ class PaymentRecordsController < ApplicationController
     
     @statistics = PaymentRecord.account_book(@from_date, @to_date, params)
     
-    File.open('account_book.yml', 'w') { |f| f.write(YAML.dump(@statistics)) }
+    File.open(Rails.root.join('tmp', 'account_book.yml'), 'w') { |f| f.write(YAML.dump(@statistics)) }
     
     render layout: "content" if params[:tab_page].present?
   end
   
   def account_book_xls
-    @statistics = YAML.load(File.read('account_book.yml'))
+    @statistics = YAML.load(File.read(Rails.root.join('tmp', 'account_book.yml')))
     workbook = RubyXL::Parser.parse('templates/account_book_template.xlsx')
     
     worksheet = workbook[0]
